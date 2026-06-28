@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Typing Bubble Practice</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: #222;
+            color: white;
+        }
+
+        .controls {
+            background: #333;
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        input,
+        select,
+        button {
+            padding: 8px;
+            font-size: 16px;
+        }
+
+        #gameArea {
+            position: relative;
+            height: 80vh;
+            overflow: hidden;
+            background: linear-gradient(#87CEEB, #dff5ff);
+        }
+
+        .bubble {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: #4fc3f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 34px;
+            font-weight: bold;
+            color: white;
+            left: 50%;
+            transform: translateX(-50%);
+            top: -80px;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            from {
+                top: -80px;
+            }
+
+            to {
+                top: 75vh;
+            }
+        }
+
+        #info {
+            padding: 10px;
+            background: #111;
+            font-size: 20px;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div class="controls">
+
+        <label>Characters</label>
+        <input id="chars" value="asdfjkl">
+
+        <label>Gap(ms)</label>
+        <input id="gap" type="number" value="1000">
+
+        <label>Drop speed(s)</label>
+        <input id="speed" type="number" value="4" step="0.1" min="1">
+
+        <label>Duration</label>
+        <select id="duration">
+            <option value="2">2 min</option>
+            <option value="3">3 min</option>
+            <option value="5">5 min</option>
+            <option value="10">10 min</option>
+            <option value="custom">Custom</option>
+        </select>
+
+        <input id="customTime" type="number" placeholder="Minutes" style="display:none;width:90px;">
+
+        <button onclick="startGame()">Start</button>
+
+    </div>
+
+    <div id="info">
+        Score :
+        <span id="score">0</span>
+
+        &nbsp;&nbsp;&nbsp;
+
+        Time :
+        <span id="time">0</span>
+    </div>
+
+    <div id="gameArea"></div>
+
+    <script>
+
+        const charsInput = document.getElementById("chars");
+        const gapInput = document.getElementById("gap");
+        const speedInput = document.getElementById("speed");
+        const durationSelect = document.getElementById("duration");
+        const customTimeInput = document.getElementById("customTime");
+        const scoreEl = document.getElementById("score");
+        const timeEl = document.getElementById("time");
+        const gameArea = document.getElementById("gameArea");
+
+        let letters = [];
+        let score = 0;
+        let activeBubbles = [];
+        let bubbleTimer;
+        let gameTimer;
+        let remainingSeconds = 0;
+
+        durationSelect.onchange = function () {
+            customTimeInput.style.display = this.value === "custom" ? "inline" : "none";
+        }
+
+        function randomLetter() {
+            return letters[Math.floor(Math.random() * letters.length)];
+        }
+
+        function createBubble() {
+            if (!letters.length) return;
+
+            const letter = randomLetter();
+            const bubble = document.createElement("div");
+
+            bubble.className = "bubble";
+            bubble.innerText = letter;
+            bubble.dataset.letter = letter;
+            bubble.style.animationDuration = parseFloat(speedInput.value || 4) + "s";
+
+            bubble.addEventListener("animationend", () => {
+                bubble.remove();
+                activeBubbles = activeBubbles.filter((item) => item !== bubble);
+            });
+
+            gameArea.appendChild(bubble);
+            activeBubbles.push(bubble);
+        }
+
+        function resetBubbles() {
+            activeBubbles.forEach((bubble) => bubble.remove());
+            activeBubbles = [];
+        }
+
+        function startGame() {
+            if (charsInput.value.trim() === "") {
+                alert("Enter characters");
+                return;
+            }
+
+            letters = charsInput.value.trim().split("");
+            score = 0;
+            scoreEl.innerText = score;
+
+            if (durationSelect.value === "custom") {
+                remainingSeconds = parseInt(customTimeInput.value || "1", 10) * 60;
+            } else {
+                remainingSeconds = parseInt(durationSelect.value, 10) * 60;
+            }
+
+            timeEl.innerText = remainingSeconds;
+
+            clearInterval(gameTimer);
+            clearInterval(bubbleTimer);
+            resetBubbles();
+
+            createBubble();
+            bubbleTimer = setInterval(createBubble, Math.max(200, parseInt(gapInput.value, 10) || 1000));
+
+            gameTimer = setInterval(() => {
+                remainingSeconds--;
+                timeEl.innerText = remainingSeconds;
+
+                if (remainingSeconds <= 0) {
+                    clearInterval(gameTimer);
+                    clearInterval(bubbleTimer);
+                    resetBubbles();
+                    alert("Finished!\nScore : " + score);
+                }
+            }, 1000);
+        }
+
+        document.addEventListener("keydown", (e) => {
+            const pressed = e.key.toLowerCase();
+            const matchedBubble = activeBubbles.find((bubble) => bubble.dataset.letter.toLowerCase() === pressed);
+
+            if (!matchedBubble) return;
+
+            matchedBubble.remove();
+            activeBubbles = activeBubbles.filter((bubble) => bubble !== matchedBubble);
+            score++;
+            scoreEl.innerText = score;
+        });
+
+    </script>
+
+</body>
+
+</html>
